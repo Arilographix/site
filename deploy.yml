@@ -1,0 +1,45 @@
+name: Deploy website to GitHub Pages
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Get website files
+        uses: actions/checkout@v7
+
+      - name: Check that index.html is at the top level
+        run: |
+          if [ ! -f index.html ]; then
+            echo "::error::index.html is not at the top level of the repository. Move your website files there."
+            ls -R
+            exit 1
+          fi
+
+      - name: Set up Pages
+        uses: actions/configure-pages@v6
+
+      - name: Package website
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+
+      - name: Publish website
+        id: deployment
+        uses: actions/deploy-pages@v5
